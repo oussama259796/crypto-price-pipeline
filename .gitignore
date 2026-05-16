@@ -8,5 +8,23 @@ wheels/
 
 # Virtual environments
 .venv
+
+# البيانات الحساسة
 .env
-*log
+
+# Logs
+*.log
+
+# uv
+.python-version
+
+# البيانات
+data/
+*.csv
+*.json
+
+# VS Code
+.vscode/
+
+# Airflow
+logs/
