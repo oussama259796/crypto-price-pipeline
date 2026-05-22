@@ -3,48 +3,53 @@ import pandas as pd
 import logging
 import json
 
-logging.basicConfig(
-    filename="transform_crypto_data.log",
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    encoding="utf-8"
-)
+logger = logging.getLogger(__name__)
 
-def transform_data_coin(data):
+def transform_data_coin(page_data):
+    """
+    تقوم بتحويل البيانات المستلمة من extract.py إلى DataFrame.
+    تستخرج قائمة العملات وتدمج معها بيانات الصفحة (Metadata).
+    """
     try:
-        if isinstance(data, str):
-            data_json = json.loads(data)
-        elif isinstance(data, (list, dict)):
-            data_json = data
-        else:
-            logging.error("Invalid data, unable to be processed")
+        # 1. استخراج الـ Metadata والـ List
+        metadata = {
+            "page_number": page_data.get("page"),
+            "fetched_at": page_data.get("fetched_at")
+        }
+        
+        coins_list = page_data.get("data", [])
+        
+        if not coins_list:
+            logger.warning("لم يتم العثور على بيانات عملات في هذه الصفحة.")
             return pd.DataFrame()
 
         result = []
-        coins = data_json if isinstance(data_json, list) else [data_json]
-
-        for coin in coins:
-            if not isinstance(coin, dict):
-                continue
-
-            result_info = {
+        
+        # 2. حلقة المعالجة
+        for coin in coins_list:
+            # ننشئ القاموس النهائي بدمج Metadata مع بيانات العملة
+            row = {
                 "name": coin.get("name"),
                 "price": coin.get("current_price"),
                 "high_24h": coin.get("high_24h"),
                 "low_24h": coin.get("low_24h"),
                 "market_cap": coin.get("market_cap"),
                 "volume": coin.get("total_volume"),
-                "timestamp": datetime.now()
+                **metadata  # هذا السطر يضيف page_number و fetched_at لكل صف
             }
-            result.append(result_info)
+            result.append(row)
 
-        logging.info(f"تم تحويل {len(result)} بنجاح")
-        return pd.DataFrame(result)
+        # 3. بناء الـ DataFrame النهائي
+        df = pd.DataFrame(result)
+        
+        # إعادة ترتيب الأعمدة لتكون منظمة (اختياري)
+        
+        logger.info(f"✅ تم تحويل {len(df)} عملة بنجاح من الصفحة {metadata.get('page_number')}")
+        return df
 
     except Exception as e:
-        logging.exception(f"حصل خطأ أثناء التحويل: {e}")
+        logger.exception(f"❌ خطأ أثناء التحويل: {e}")
         return pd.DataFrame()
-
 if __name__ == "__main__":
      transform_data_coin()
     

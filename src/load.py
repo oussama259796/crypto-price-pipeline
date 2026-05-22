@@ -1,26 +1,26 @@
-
-import os
 import logging
+from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 def load_crypto(df):
-    # حدد المسار الكامل داخل الحاوية المرتبط بمجلد جهازك
-    # نفترض أنك ربطت مجلد المشروع بـ /opt/airflow/project
-    file_path = "/opt/airflow/data/crypto_prices.csv" 
+    # نحدد اسم الملف
+    file_path = Path("crypto_prices.csv")
     
     try:
-        # التأكد من وجود المجلد (هندسة وقائية)
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        # التحقق مما إذا كان الملف موجوداً مسبقاً لنحدد هل نضيف Header أم لا
+        file_exists = file_path.exists()
         
-        file_exists = os.path.isfile(file_path)
-        
+        # الكتابة إلى الملف
         df.to_csv(
-                file_path,
-                mode="a",
-                header=not file_exists,
-                encoding="utf-8"
-            )
+            file_path,
+            mode="a",
+            header=not file_exists,
+            index=False, # إضافة هذه لضمان عدم تكرار الـ Index في كل صفحة
+            encoding="utf-8"
+        )
 
-        logging.info(f"✅ تم حفظ {len(df)} سجلات في: {file_path}")
+        logger.info(f"✅ تم حفظ {len(df)} سجلات في: {file_path.absolute()}")
         
     except Exception as e:
-        logging.error(f"❌ خطأ أثناء الحفظ: {e}")
+        logger.error(f"❌ خطأ أثناء الحفظ: {e}")
